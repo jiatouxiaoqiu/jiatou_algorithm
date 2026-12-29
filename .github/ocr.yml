@@ -1,0 +1,38 @@
+name: Build OCRBlaze ARM64 (PP-OCRv5 mobile multilingual)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout ocrblaze source
+        uses: actions/checkout@v4
+        with:
+          repository: sundarshahi/ocrblaze
+          ref: main
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build image with PP-OCRv5_mobile_rec (multilingual)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          build-args: |
+            RECS=PP-OCRv5_mobile_rec
+          tags: ocrblaze:arm64-multilang
+          outputs: type=docker,dest=${{ runner.temp }}/ocrblaze-arm64.tar
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Upload tar image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocrblaze-arm64-multilang
+          path: ${{ runner.temp }}/ocrblaze-arm64.tar
+          retention-days: 7
